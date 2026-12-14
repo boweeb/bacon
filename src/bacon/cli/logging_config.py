@@ -3,9 +3,11 @@
 import logging.config
 import os
 import sys
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, override
 
 from rich.console import Console
+
+from bacon.sanitize import strip_control
 
 
 if TYPE_CHECKING:
@@ -13,6 +15,17 @@ if TYPE_CHECKING:
 
 
 TRUTHY = frozenset({"1", "t", "true", "y", "yes"})
+
+
+class StripControlFilter(logging.Filter):
+    """Neutralize terminal control sequences in log messages, which may embed server-controlled text."""
+
+    @override
+    def filter(self, record: logging.LogRecord) -> bool:
+        """Replace the record's message with its rendered, sanitized form."""
+        record.msg = strip_control(record.getMessage())
+        record.args = None
+        return True
 
 
 def _is_truthy(environ: Mapping[str, str], name: str) -> bool:
@@ -40,17 +53,20 @@ def build_log_config(*, verbose: bool, environ: Mapping[str, str], console: Cons
             # A blank datefmt hides the date/time column.
             "rich_fmt": {"format": "%(message)s <%(name)s.%(funcName)s()>", "datefmt": " "},
         },
+        "filters": {"strip_control": {"()": StripControlFilter}},
         "handlers": {
             "console": {
                 "class": "logging.StreamHandler",
                 "level": level,
                 "formatter": "simple",
+                "filters": ["strip_control"],
                 "stream": sys.stderr,
             },
             "rich": {
                 "class": "rich.logging.RichHandler",
                 "level": level,
                 "formatter": "rich_fmt",
+                "filters": ["strip_control"],
                 "console": console,
             },
         },

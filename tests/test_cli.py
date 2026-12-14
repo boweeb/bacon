@@ -39,6 +39,15 @@ def test_default_run_prints_body_to_stdout(stub_api: StubApi) -> None:
     assert result.stdout == "Bacon ipsum.\n"
 
 
+def test_control_sequences_stripped_from_output(stub_api: StubApi) -> None:
+    stub_api(lambda _request: httpx2.Response(200, text="\x1b[31mred\x1b[0m \x1b]0;pwn\x07text"))
+
+    result = runner.invoke(app, [])
+
+    assert result.exit_code == 0
+    assert result.stdout == "red text\n"
+
+
 @pytest.mark.parametrize(
     ("args", "expected"),
     [
@@ -154,3 +163,15 @@ def test_bacon_debug_env_enables_debug(stub_api: StubApi, monkeypatch: pytest.Mo
 @pytest.mark.parametrize("args", [["-p", "0"], ["-t", "bogus"], ["-f", "xml"]])
 def test_invalid_options_rejected(args: list[str]) -> None:
     assert runner.invoke(app, args).exit_code == 2
+
+
+def test_log_output_has_control_sequences_stripped(stub_api: StubApi) -> None:
+    stub_api(
+        lambda _request: httpx2.Response(200, headers={"Content-Type": "text/plain\x1b]0;pwn\x07\x1b[31m"}, text="x")
+    )
+
+    result = runner.invoke(app, ["-v"])
+
+    assert result.exit_code == 0
+    assert "Content-Type: text/plain" in result.stderr
+    assert "\x1b" not in result.stderr

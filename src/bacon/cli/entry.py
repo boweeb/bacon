@@ -12,6 +12,7 @@ from bacon import __version__
 from bacon.cli.logging_config import configure_logging
 from bacon.client import ApiError, fetch
 from bacon.domain import BaconQuery, OutputFormat, TextType
+from bacon.sanitize import strip_control
 
 
 LOG = logging.getLogger(__name__)
@@ -90,7 +91,7 @@ def root(  # noqa: PLR0913  # one parameter per CLI option
         LOG.error("%s", exc)  # noqa: TRY400  # a traceback is noise for an expected failure
         raise typer.Exit(code=1) from exc
 
-    typer.echo(content)
+    typer.echo(strip_control(content))
 
 
 def main() -> None:

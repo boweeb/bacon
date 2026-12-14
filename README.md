@@ -41,6 +41,9 @@ bacon -v
 
 Generated text goes to stdout and logs go to stderr.
 A network failure or non-2xx response from the API logs an error and exits with status 1.
+The whole request should finish within a 30 s overall deadline, checked on each response hop (redirects are capped at 5) and between body chunks, so a single stalled read can overrun it by up to the 10 s per-phase timeout (about 30 s is a soft bound).
+The response body may not exceed 1 MiB (the request asks for uncompressed text); breaching either limit logs an error and exits with status 1.
+Terminal control characters (escape sequences and other control codes, except newlines and tabs) are stripped from the output.
 
 ### Environment variables
 
