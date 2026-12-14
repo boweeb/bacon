@@ -41,6 +41,19 @@ def test_defaults() -> None:
     }
 
 
+@pytest.mark.parametrize(
+    ("paras", "sentences", "match"),
+    [
+        (0, 0, "paras"),
+        (-1, 0, "paras"),
+        (1, -1, "sentences"),
+    ],
+)
+def test_invalid_counts_are_rejected(paras: int, sentences: int, match: str) -> None:
+    with pytest.raises(ValueError, match=match):
+        BaconQuery(paras=paras, sentences=sentences)
+
+
 def test_query_is_immutable() -> None:
     with pytest.raises(dataclasses.FrozenInstanceError):
         BaconQuery().paras = 2  # type: ignore[misc]  # ty: ignore[invalid-assignment]

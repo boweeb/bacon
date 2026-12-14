@@ -40,6 +40,19 @@ class BaconQuery:
     lorem: bool = True
     format: OutputFormat = OutputFormat.TEXT
 
+    def __post_init__(self) -> None:
+        """Enforce count invariants so invalid queries fail at construction.
+
+        Raises:
+            ValueError: `paras` is below 1 or `sentences` is negative.
+        """
+        if self.paras < 1:
+            msg = f"paras must be at least 1, got {self.paras}"
+            raise ValueError(msg)
+        if self.sentences < 0:
+            msg = f"sentences must not be negative, got {self.sentences}"
+            raise ValueError(msg)
+
     def to_params(self) -> Params:
         """Encode as API query parameters; `sentences` overrides `paras`.
 
